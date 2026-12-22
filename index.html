@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkMap — Connection Visualiser</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" data-theme="light">
+    <!-- Full-viewport SVG canvas -->
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="Connection canvas">
+      <defs>
+        <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="1.2" class="grid-dot" />
+        </pattern>
+        <marker id="arrow-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="arrow-head" />
+        </marker>
+        <marker id="arrow-end-selected" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="arrow-head-selected" />
+        </marker>
+        <filter id="node-shadow" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.10" />
+        </filter>
+        <filter id="node-shadow-selected" x="-35%" y="-35%" width="170%" height="170%">
+          <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#2563eb" flood-opacity="0.22" />
+        </filter>
+      </defs>
+
+      <!-- Infinite background grid -->
+      <rect id="grid-bg" width="100%" height="100%" fill="url(#dot-grid)" />
+
+      <!-- World transform group -->
+      <g id="world">
+        <g id="edges-layer"></g>
+        <line id="draft-edge" class="draft-edge" x1="0" y1="0" x2="0" y2="0" marker-end="url(#arrow-end-selected)" hidden />
+        <g id="nodes-layer"></g>
+      </g>
+    </svg>
+
+    <!-- Floating Top Toolbar -->
+    <header class="toolbar" role="toolbar" aria-label="Diagram tools">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">LinkMap</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <button id="btn-select" class="tool-btn active" title="Select &amp; Move (V)" data-mode="select">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6.2 1.4L9.4 20 5 3z"/></svg>
+        <span>Select</span>
+      </button>
+      <button id="btn-connect" class="tool-btn" title="Connect Shapes (L) — or drag from handle / Shift+drag" data-mode="connect">
+        <svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8 16L16 8"/></svg>
+        <span>Connect</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <button id="btn-add-circle" class="tool-btn" title="Add Circle (C)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></svg>
+        <span>Circle</span>
+      </button>
+      <button id="btn-add-rect" class="tool-btn" title="Add Rectangle (R)">
+        <svg viewBox="0 0 24 24"><rect x="4" y="6.5" width="16" height="11" rx="2.5"/></svg>
+        <span>Rectangle</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <button id="btn-physics" class="tool-btn" title="Toggle dynamic force layout (P)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="7" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6.8 8.2L10 10.6M17.2 8.2L14 10.6M12 14.5V17"/></svg>
+        <span>Physics</span>
+      </button>
+      <button id="btn-undo" class="icon-btn" title="Undo (Ctrl+Z)" disabled>
+        <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 110 12h-2"/></svg>
+      </button>
+      <button id="btn-redo" class="icon-btn" title="Redo (Ctrl+Y)" disabled>
+        <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 100 12h2"/></svg>
+      </button>
+
+      <div class="divider"></div>
+
+      <button id="btn-share" class="tool-btn primary" title="Copy shareable Base64 URL">
+        <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.07 0l2.83-2.83a5 5 0 00-7.07-7.07L11 4.93"/><path d="M14 11a5 5 0 00-7.07 0L4.1 13.83a5 5 0 007.07 7.07L13 19.07"/></svg>
+        <span>Share URL</span>
+      </button>
+
+      <button id="btn-menu" class="icon-btn" title="More actions" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </header>
+
+    <!-- Overflow Menu -->
+    <div id="more-menu" class="popover-menu" hidden>
+      <button id="btn-theme" class="menu-item">Toggle Dark Mode</button>
+      <button id="btn-snap" class="menu-item">Snap to Grid: <strong id="snap-status">Off</strong></button>
+      <button id="btn-load-sample" class="menu-item">Load Sample Map</button>
+      <button id="btn-export-svg" class="menu-item">Download SVG</button>
+      <div class="menu-sep"></div>
+      <button id="btn-clear" class="menu-item danger">Clear Canvas</button>
+    </div>
+
+    <!-- Floating Inspector Panel (Node or Edge) -->
+    <aside id="inspector" class="inspector" hidden aria-label="Selection inspector">
+      <div class="inspector-header">
+        <span id="inspector-title">Node</span>
+        <button id="inspector-close" class="icon-btn small" title="Deselect (Esc)">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <!-- Node fields -->
+      <div id="node-fields" class="inspector-body">
+        <label class="field">
+          <span>Label</span>
+          <input id="node-label" type="text" placeholder="Name or title" maxlength="60" />
+        </label>
+        <label class="field">
+          <span>Note</span>
+          <input id="node-note" type="text" placeholder="Optional subtitle" maxlength="80" />
+        </label>
+        <div class="field">
+          <span>Shape</span>
+          <div class="segmented">
+            <button id="shape-circle" class="seg-btn" data-shape="circle">Circle</button>
+            <button id="shape-rect" class="seg-btn" data-shape="rect">Rectangle</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Color</span>
+          <div id="color-swatches" class="swatches"></div>
+        </div>
+        <label class="field">
+          <span>Size</span>
+          <input id="node-size" type="range" min="36" max="90" step="2" />
+        </label>
+        <div class="inspector-actions">
+          <button id="btn-node-connect" class="btn-secondary">Connect to…</button>
+          <button id="btn-node-delete" class="btn-danger">Delete</button>
+        </div>
+      </div>
+
+      <!-- Edge fields -->
+      <div id="edge-fields" class="inspector-body" hidden>
+        <label class="field">
+          <span>Label</span>
+          <input id="edge-label" type="text" placeholder="e.g. knows, owns" maxlength="40" />
+        </label>
+        <div class="field">
+          <span>Direction</span>
+          <div class="segmented">
+            <button class="seg-btn" data-dir="none">None</button>
+            <button class="seg-btn" data-dir="forward">Arrow</button>
+            <button class="seg-btn" data-dir="both">Both</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Line Style</span>
+          <div class="segmented">
+            <button class="seg-btn" data-style="solid">Solid</button>
+            <button class="seg-btn" data-style="dashed">Dashed</button>
+          </div>
+        </div>
+        <div class="inspector-actions">
+          <button id="btn-edge-delete" class="btn-danger full">Delete Connection</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom-left Zoom & Status Pill -->
+    <div class="zoom-bar">
+      <button id="btn-zoom-out" class="icon-btn small" title="Zoom out">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+      </button>
+      <button id="btn-zoom-reset" class="zoom-readout" title="Reset zoom to 100%">100%</button>
+      <button id="btn-zoom-in" class="icon-btn small" title="Zoom in">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <div class="divider small"></div>
+      <button id="btn-fit" class="icon-btn small" title="Fit all shapes (F)">
+        <svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4"/></svg>
+      </button>
+    </div>
+
+    <!-- Bottom-right Hint Pill -->
+    <div id="hint-pill" class="hint-pill">
+      Scroll to zoom · Drag background to pan · Drag node dot or <strong>Shift+drag</strong> to connect
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- Inline Edit Overlay -->
+    <input id="inline-editor" class="inline-editor" type="text" hidden />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
