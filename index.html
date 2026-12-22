@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="app" data-theme="light">
+  <div id="app" data-theme="light" data-font="excalifont">
     <!-- Full-viewport SVG canvas -->
     <svg id="canvas" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="Connection canvas">
       <defs>
@@ -95,6 +95,13 @@
 
     <!-- Overflow Menu -->
     <div id="more-menu" class="popover-menu" hidden>
+      <div class="menu-label">Font</div>
+      <div class="menu-segmented" role="group" aria-label="Font family">
+        <button class="seg-btn active" data-font="excalifont" title="Excalifont">Excali</button>
+        <button class="seg-btn" data-font="system" title="System Default">Default</button>
+        <button class="seg-btn" data-font="dimitar" title="DimitarHand">Dimitar</button>
+      </div>
+      <div class="menu-sep"></div>
       <button id="btn-theme" class="menu-item">Toggle Dark Mode</button>
       <button id="btn-snap" class="menu-item">Snap to Grid: <strong id="snap-status">Off</strong></button>
       <button id="btn-load-sample" class="menu-item">Load Sample Map</button>

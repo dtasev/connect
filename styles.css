@@ -6,6 +6,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "DimitarHand";
+  src: url("fonts/DimitarHand_v3.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #f4f6fa;
   --grid-dot: #cbd5e1;
@@ -26,6 +34,14 @@
   --shadow: 0 10px 30px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06);
   --radius: 12px;
   --font: "Excalifont", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+#app[data-font="system"] {
+  --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+#app[data-font="dimitar"] {
+  --font: "DimitarHand", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 #app[data-theme="dark"] {
@@ -70,6 +86,7 @@ html, body {
   width: 100vw;
   height: 100vh;
   background: var(--bg);
+  font-family: var(--font);
   transition: background 0.2s ease;
 }
 
@@ -353,7 +370,7 @@ html, body {
   position: fixed;
   top: 66px;
   right: max(16px, calc(50% - 340px));
-  min-width: 190px;
+  min-width: 218px;
   padding: 6px;
   background: var(--surface-solid);
   border: 1px solid var(--border);
@@ -400,6 +417,25 @@ html, body {
   height: 1px;
   background: var(--border);
   margin: 4px 6px;
+}
+
+.menu-label {
+  padding: 4px 8px 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.menu-segmented {
+  display: flex;
+  gap: 3px;
+  margin: 2px 4px 4px;
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--border);
 }
 
 /* Inspector */

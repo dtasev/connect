@@ -66,6 +66,7 @@
   let selection = null; // { type: 'node' | 'edge', id: string } | null
   let snapToGrid = false;
   let theme = 'light';
+  let font = 'excalifont';
   let physicsOn = false;
   let physicsRAF = null;
   const velocities = new Map(); // id -> { vx, vy }
@@ -1186,6 +1187,27 @@
       moreMenu.hidden = true;
       btnMenu.setAttribute('aria-expanded', 'false');
     }
+  });
+
+  const FONT_NAMES = {
+    excalifont: 'Excalifont',
+    system: 'Default',
+    dimitar: 'DimitarHand',
+  };
+
+  moreMenu.querySelectorAll('[data-font]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const next = btn.dataset.font;
+      if (!next || next === font) return;
+      font = next;
+      appEl.setAttribute('data-font', font);
+      moreMenu.querySelectorAll('[data-font]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.font === font);
+      });
+      render();
+      showToast(`Font switched to ${FONT_NAMES[font] || font}`);
+    });
   });
 
   btnTheme.addEventListener('click', () => {
