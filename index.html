@@ -123,11 +123,11 @@
       <div id="node-fields" class="inspector-body">
         <label class="field">
           <span>Label</span>
-          <input id="node-label" type="text" placeholder="Name or title" maxlength="60" />
+          <textarea id="node-label" rows="2" placeholder="Name or title (Enter or \n for new line)" maxlength="120"></textarea>
         </label>
         <label class="field">
           <span>Note</span>
-          <input id="node-note" type="text" placeholder="Optional subtitle" maxlength="80" />
+          <textarea id="node-note" rows="2" placeholder="Optional subtitle (Enter or \n for new line)" maxlength="160"></textarea>
         </label>
         <div class="field">
           <span>Shape</span>
@@ -154,7 +154,7 @@
       <div id="edge-fields" class="inspector-body" hidden>
         <label class="field">
           <span>Label</span>
-          <input id="edge-label" type="text" placeholder="e.g. knows, owns" maxlength="40" />
+          <textarea id="edge-label" rows="2" placeholder="e.g. knows, owns (Enter or \n)" maxlength="80"></textarea>
         </label>
         <div class="field">
           <span>Direction</span>

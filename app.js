@@ -442,6 +442,23 @@
     return el;
   }
 
+  function splitLines(text) {
+    return String(text ?? '')
+      .replace(/\\n/g, '\n')
+      .split(/\r?\n/);
+  }
+
+  function appendMultilineText(textEl, lines, x, firstLineY, lineHeight) {
+    lines.forEach((line, idx) => {
+      const tspan = svgEl('tspan', {
+        x,
+        y: firstLineY + idx * lineHeight,
+      });
+      tspan.textContent = line.length > 0 ? line : '\u00A0';
+      textEl.appendChild(tspan);
+    });
+  }
+
   // --- Rendering ---
   function render() {
     renderEdges();
@@ -518,14 +535,18 @@
       g.appendChild(line);
 
       if (edge.label) {
+        const lines = splitLines(edge.label);
+        const lineHeight = 14;
+        const longest = lines.reduce((m, l) => Math.max(m, l.length), 0);
         const lx = count > 1 ? 0.25 * p1.x + 0.5 * midX + 0.25 * p2.x : (p1.x + p2.x) / 2;
         const ly = count > 1 ? 0.25 * p1.y + 0.5 * midY + 0.25 * p2.y : (p1.y + p2.y) / 2;
-        const labelW = Math.max(36, edge.label.length * 6.8 + 14);
+        const labelW = Math.max(36, longest * 7.2 + 16);
+        const labelH = Math.max(20, lines.length * lineHeight + 8);
         const bg = svgEl('rect', {
           x: lx - labelW / 2,
-          y: ly - 10,
+          y: ly - labelH / 2,
           width: labelW,
-          height: 20,
+          height: labelH,
           rx: 6,
           class: 'edge-label-bg',
         });
@@ -534,7 +555,8 @@
           y: ly,
           class: 'edge-label',
         });
-        text.textContent = edge.label;
+        const firstY = ly - ((lines.length - 1) * lineHeight) / 2;
+        appendMultilineText(text, lines, lx, firstY, lineHeight);
         g.appendChild(bg);
         g.appendChild(text);
       }
@@ -584,24 +606,35 @@
         g.appendChild(circle);
       }
 
-      const hasNote = Boolean(node.note && node.note.trim());
+      const labelLines = splitLines(node.label || 'Untitled');
+      const noteRaw = node.note && node.note.trim() ? node.note : '';
+      const noteLines = noteRaw ? splitLines(noteRaw) : [];
+      const labelLineH = 16;
+      const noteLineH = 13.5;
+      const gap = noteLines.length > 0 ? 5 : 0;
+
+      const labelBlockH = labelLines.length * labelLineH;
+      const noteBlockH = noteLines.length * noteLineH;
+      const totalH = labelBlockH + gap + noteBlockH;
+      const topY = -totalH / 2;
+
       const label = svgEl('text', {
         x: 0,
-        y: hasNote ? -7 : 0,
+        y: 0,
         class: 'node-label',
         fill: col.text,
       });
-      label.textContent = node.label || 'Untitled';
+      appendMultilineText(label, labelLines, 0, topY + labelLineH / 2, labelLineH);
       g.appendChild(label);
 
-      if (hasNote) {
+      if (noteLines.length > 0) {
         const note = svgEl('text', {
           x: 0,
-          y: 11,
+          y: 0,
           class: 'node-note',
           fill: col.text,
         });
-        note.textContent = node.note;
+        appendMultilineText(note, noteLines, 0, topY + labelBlockH + gap + noteLineH / 2, noteLineH);
         g.appendChild(note);
       }
 
@@ -805,7 +838,7 @@
   function commitInlineEditor(save) {
     if (inlineEditor.hidden || !inlineTarget) return;
     if (save) {
-      const val = inlineEditor.value.trim();
+      const val = inlineEditor.value.replace(/\\n/g, '\n').trim();
       if (inlineTarget.type === 'node') {
         const n = getNode(inlineTarget.id);
         if (n && n.label !== val) {

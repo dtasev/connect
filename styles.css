@@ -494,20 +494,32 @@ html, body {
   letter-spacing: 0.04em;
 }
 
-.field input[type="text"] {
-  height: 32px;
-  padding: 0 9px;
+.field input[type="text"],
+.field textarea {
+  padding: 7px 9px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: var(--surface-solid);
   color: var(--text);
   font-family: inherit;
   font-size: 12.5px;
+  line-height: 1.35;
   outline: none;
   user-select: text;
 }
 
-.field input[type="text"]:focus {
+.field input[type="text"] {
+  height: 32px;
+  padding: 0 9px;
+}
+
+.field textarea {
+  min-height: 46px;
+  resize: vertical;
+}
+
+.field input[type="text"]:focus,
+.field textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
